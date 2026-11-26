@@ -43,10 +43,10 @@
   <div id="uploadMode" class="upload-mode">
     <div id="choiceCard" class="choice-card">
       <h2>PARTECIPA AL MOSAICO</h2>
-      <p>Scegli come vuoi aggiungere la tua foto.</p>
+      <p>Scatta il tuo selfie e partecipa al mosaico sul ledwall.</p>
       <div class="choice-actions">
         <button class="button" onclick="openGuestSelfie()">SCATTA SELFIE</button>
-        <button class="button secondary" onclick="openGuestUpload()">CARICA DAL TELEFONO</button>
+        
       </div>
     </div>
 
@@ -100,7 +100,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbwIQ4bP6RxXol5l0D-dPlgUIHKJw5Ctr4nn_utJz1mjGsZRDIoedZnvPUwnzrk1C2EybA/exec';
-const params=new URLSearchParams(location.search);const mode=params.get('mode')||'booth';
+const params=new URLSearchParams(location.search);const mode='upload';
 const video=document.getElementById('video'),previewImage=document.getElementById('previewImage'),faceGuide=document.getElementById('faceGuide'),startButton=document.getElementById('startButton'),shootButton=document.getElementById('shootButton'),sendButton=document.getElementById('sendButton'),retakeButton=document.getElementById('retakeButton');
 const guestVideo=document.getElementById('guestVideo'),guestPreview=document.getElementById('guestPreview'),guestFaceGuide=document.getElementById('guestFaceGuide'),guestShootButton=document.getElementById('guestShootButton'),guestRetakeButton=document.getElementById('guestRetakeButton'),guestSendButton=document.getElementById('guestSendButton');
 const guestFile=document.getElementById('guestFile'),guestFilePreview=document.getElementById('guestFilePreview'),guestFileSendButton=document.getElementById('guestFileSendButton');
@@ -108,7 +108,7 @@ const canvas=document.getElementById('canvas'),thumbCanvas=document.getElementBy
 let currentStream=null,guestStream=null,capturedImage=null,thumbnailImage=null,lastSentImage=null,sending=false;
 let currentPhotoBlob=null,currentPhotoObjectUrl=null,currentPhotoFileName="foto.jpg";
 
-if(mode==='upload'){document.getElementById('boothMode').style.display='none';document.getElementById('uploadMode').style.display='block';document.getElementById('pageTitle').textContent='PARTECIPA AL MOSAICO';instruction.textContent='Scatta un selfie oppure carica una foto dal telefono';}else{document.getElementById('boothMode').style.display='block';}
+if(mode==='upload'){document.getElementById('boothMode').style.display='none';document.getElementById('uploadMode').style.display='block';document.getElementById('pageTitle').textContent='PARTECIPA AL MOSAICO';instruction.textContent='Scatta un selfie e invialo al mosaico';}else{document.getElementById('boothMode').style.display='block';}
 
 let boothCameraFacing='environment',boothCameraMirror=false,boothCameraStarting=false;
 try{const saved=localStorage.getItem('HLB_BOOTH_CAMERA');if(saved==='user'||saved==='environment')boothCameraFacing=saved;}catch(e){}
@@ -232,7 +232,7 @@ async function sendToServer(full,thumb,source){
     const brandedFull=pendingSubmission && pendingSubmission.original===full ? pendingSubmission.image : await prepareBrandedPhoto(full);
     setUploadOverlay(true,'Invio della foto al mosaico…');statusBox.textContent='Invio foto…';
     const result=await submitWithRetries(brandedFull,thumb,source,info);
-    lastSentImage=brandedFull;showResult(result);statusBox.textContent='Foto salvata. Il mosaico si aggiorna in background.';
+    lastSentImage=brandedFull;showResult(result);statusBox.textContent=result.moderationStatus==='pending'?'Selfie ricevuto! È in attesa di approvazione.':'Selfie ricevuto! Apparirà sul ledwall.';
     if(mode==='booth'){
       capturedImage=null;thumbnailImage=null;sendButton.style.display='none';retakeButton.style.display='none';
       startButton.style.display='inline-block';startButton.textContent='NUOVA FOTO';instruction.textContent='Foto salvata correttamente';
