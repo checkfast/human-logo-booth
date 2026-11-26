@@ -6,7 +6,7 @@
   <title>Human Logo Booth</title>
   <style>
     *{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;font-family:Arial,sans-serif;background:#070a0f;color:#fff}body{min-height:100vh}.app{width:100%;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px}.header{text-align:center;margin-bottom:20px}h1{margin:0 0 8px;font-size:clamp(28px,4vw,44px)}#instruction{margin:0;color:#aeb9c8;font-size:18px}.camera-box{position:relative;width:min(78vw,720px);aspect-ratio:4/3;background:#000;border:1px solid rgba(255,255,255,.1);border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}video,.preview-image{width:100%;height:100%;object-fit:cover}video{transform:scaleX(-1)}.preview-image{display:none}.face-guide{position:absolute;width:40%;aspect-ratio:1/1;border:4px solid rgba(255,255,255,.85);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}.button{padding:17px 32px;border:0;border-radius:50px;background:#0da8ff;color:white;font-size:19px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center}.button.secondary{background:#202733}.button.white{background:white;color:#111}.button:disabled{opacity:.45}#shootButton,#sendButton,#retakeButton{display:none}#status{margin-top:14px;min-height:22px;color:#aeb9c8;text-align:center}.result-panel{display:none;width:min(92vw,720px);margin-top:18px;text-align:center}.result-panel .button{min-width:230px}.upload-mode{display:none;width:min(94vw,720px)}.choice-card{border:1px solid rgba(255,255,255,.09);border-radius:24px;background:#111722;padding:24px;text-align:center}.choice-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}.guest-selfie,.guest-upload{display:none;margin-top:20px}.guest-upload input{width:100%;padding:14px;margin:12px 0 18px;border:1px solid #313b4a;border-radius:12px;color:white;background:#0b0f16}#guestPreview{display:none}.guest-file-preview{display:none;width:min(100%,520px);aspect-ratio:1/1;object-fit:cover;border-radius:20px;margin:18px auto}#guestSendButton{display:none}@media(max-width:650px){.camera-box{width:94vw}.choice-actions{grid-template-columns:1fr}}
-  #resultPhoto{display:block;width:min(100%,520px);height:auto;border-radius:20px;margin:0 auto 18px}.result-panel .buttons{align-items:center}#savedPhotoLink{display:none;color:white;margin:20px 0}#savePhotoHelp{color:#aeb9c8;line-height:1.5}#sharePhotoButton{display:none}
+  #resultPhoto{display:block;width:min(100%,520px);height:auto;object-fit:contain;border-radius:0;margin:0 auto 18px}.result-panel .buttons{align-items:center}#savePhotoHelp{color:#aeb9c8;line-height:1.5}#sharePhotoButton{display:none}
   #uploadOverlay[hidden]{display:none!important}#uploadOverlay{position:fixed;inset:0;z-index:9999;background:rgba(7,10,15,.78);display:flex;align-items:center;justify-content:center;padding:24px}.upload-progress{background:#111722;border:1px solid #384354;border-radius:24px;padding:32px;text-align:center;max-width:380px;width:100%;box-shadow:0 20px 70px #0008}.upload-spinner{width:54px;height:54px;border:5px solid #ffffff30;border-top-color:#0da8ff;border-radius:50%;margin:0 auto 20px;animation:upload-spin .85s linear infinite}@keyframes upload-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.upload-spinner{animation-duration:2s}}#uploadOverlayText{line-height:1.5;margin:0}
   .camera-choice{text-align:center;margin:0 0 18px}.camera-choice select{padding:12px 16px;margin-left:10px;border-radius:12px;border:1px solid #42516a;background:#111722;color:white;font-size:17px}#photoQrSection[hidden]{display:none!important}#photoQrSection{margin:24px auto 0;padding:22px;background:#fff;color:#111;border-radius:20px;width:min(100%,340px)}#photoQrCode{width:256px;height:256px;margin:16px auto;background:white}#photoQrCode img,#photoQrCode canvas{display:block;max-width:100%}#photoQrSection p{line-height:1.4}
   </style>
@@ -60,7 +60,7 @@
       <div class="buttons">
         <button id="guestShootButton" class="button" onclick="takeGuestSelfie()">SCATTA SELFIE</button>
         <button id="guestRetakeButton" class="button secondary" style="display:none" onclick="retakeGuestSelfie()">RIFAI SELFIE</button>
-        <button id="guestSendButton" class="button" onclick="sendGuestPhoto()">INVIA AL MOSAICO</button>
+        <button id="guestSendButton" class="button" onclick="sendGuestPhoto()">CONFERMA FOTO</button>
         <button class="button secondary" onclick="backToChoices()">INDIETRO</button>
       </div>
     </div>
@@ -70,12 +70,18 @@
       <input id="guestFile" type="file" accept="image/*">
       <img id="guestFilePreview" class="guest-file-preview" alt="Anteprima upload">
       <div class="buttons">
-        <button id="guestFileSendButton" class="button" disabled onclick="sendGuestFilePhoto()">INVIA AL MOSAICO</button>
+        <button id="guestFileSendButton" class="button" disabled onclick="sendGuestFilePhoto()">CONFERMA FOTO</button>
         <button class="button secondary" onclick="backToChoices()">INDIETRO</button>
       </div>
     </div>
   </div>
 
+  <section id="framedReview" class="result-panel">
+    <h2>LA TUA FOTO</h2>
+    <img id="framedPreview" alt="Anteprima foto con cornice del cliente" style="display:block;width:min(100%,520px);height:auto;object-fit:contain;margin:auto">
+    <div class="buttons"><button id="confirmSend" class="button" onclick="sendConfirmedPhoto()">INVIA FOTO</button><button id="changePhoto" class="button secondary" onclick="backToChoices()">CAMBIA FOTO</button></div>
+  </section>
+  <div id="savedRecovery" class="result-panel"><p>Foto già inviata. Ricarica l’anteprima salvata per scaricarla.</p><button class="button" onclick="retrySavedPhoto()">RICARICA FOTO SALVATA</button></div>
   <div id="status"></div>
 
   <div id="resultPanel" class="result-panel">
@@ -91,7 +97,7 @@
     </div>
     <p id="savePhotoHelp" role="status" aria-live="polite">Puoi scaricare la foto o tenere premuta l’anteprima per salvarla.</p>
     <div class="buttons"><button id="newGuestPhotoButton" class="button secondary" style="display:none" onclick="backToChoices()">NUOVA FOTO</button></div>
-    <a id="savedPhotoLink" target="_blank" rel="noopener">APRI LA FOTO SALVATA</a>
+
   </div>
 
   <canvas id="canvas" style="display:none"></canvas>
@@ -148,12 +154,12 @@ async function openGuestSelfie(){resetGuestMedia();document.getElementById('choi
 function stopGuestCamera(){if(guestStream){guestStream.getTracks().forEach(t=>t.stop());guestStream=null}guestVideo.srcObject=null}
 function takeGuestSelfie(){getUploadContext().catch(()=>{});if(!guestVideo.videoWidth||!guestVideo.videoHeight){statusBox.textContent='La fotocamera non è ancora pronta.';return}const set=createSquareImagesFromVideo(guestVideo,true);capturedImage=set.full;thumbnailImage=set.thumb;guestPreview.src=capturedImage;stopGuestCamera();guestVideo.style.display='none';guestPreview.style.display='block';guestFaceGuide.style.display='none';guestShootButton.style.display='none';guestRetakeButton.style.display='inline-block';guestSendButton.style.display='inline-block';statusBox.textContent=''}
 async function retakeGuestSelfie(){capturedImage=null;thumbnailImage=null;guestPreview.src='';guestPreview.style.display='none';await openGuestSelfie()}
-async function sendGuestPhoto(){if(!capturedImage||sending)return;await sendToServer(capturedImage,thumbnailImage,'guest-selfie')}
+async function sendGuestPhoto(){if(!capturedImage||sending)return;await confirmGuestPhoto('guest-selfie')}
 
 function openGuestUpload(){stopGuestCamera();resetGuestMedia();document.getElementById('choiceCard').style.display='none';document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='block';statusBox.textContent=''}
 function backToChoices(){stopGuestCamera();resetGuestMedia();document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='none';document.getElementById('choiceCard').style.display='block';statusBox.textContent=''}
 guestFile.addEventListener('change',async function(){getUploadContext().catch(()=>{});const file=this.files[0];if(!file)return;statusBox.textContent='Preparazione foto...';try{const set=await createSquareImagesFromFile(file);capturedImage=set.full;thumbnailImage=set.thumb;guestFilePreview.src=capturedImage;guestFilePreview.style.display='block';guestFileSendButton.disabled=false;statusBox.textContent=''}catch(e){statusBox.textContent='Errore: '+e.message}})
-async function sendGuestFilePhoto(){if(!capturedImage||sending)return;await sendToServer(capturedImage,thumbnailImage,'guest-upload')}
+async function sendGuestFilePhoto(){if(!capturedImage||sending)return;await confirmGuestPhoto('guest-upload')}
 
 function createSquareImagesFromVideo(src,mirror){const w=src.videoWidth,h=src.videoHeight,side=Math.min(w,h),sx=(w-side)/2,sy=(h-side)/2;drawSquareVideo(canvas,src,900,sx,sy,side,mirror);drawSquareVideo(thumbCanvas,src,320,sx,sy,side,mirror);return{full:canvas.toDataURL('image/jpeg',.90),thumb:thumbCanvas.toDataURL('image/jpeg',.78)}}
 function drawSquareVideo(target,src,size,sx,sy,side,mirror){target.width=size;target.height=size;const ctx=target.getContext('2d');ctx.save();if(mirror){ctx.translate(size,0);ctx.scale(-1,1)}ctx.drawImage(src,sx,sy,side,side,0,0,size,size);ctx.restore()}
@@ -175,13 +181,24 @@ function getUploadContext(){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   uploadContextPromise=fetch(APPS_SCRIPT_URL+'?action=uploadContext&_='+Date.now(),{signal:controller.signal})
     .then(r=>{if(!r.ok)throw new Error('Servizio foto non disponibile.');return r.json();})
-    .then(info=>{if(!info.success||!info.ready||info.uploadVersion!==3||!/^data:image\//.test(info.image||''))throw new Error(info.error||'Servizio foto non pronto.');return info;})
+    .then(info=>{if(!info.success||!info.ready||info.uploadVersion!==3||!/^data:image\//.test((info.frame&&info.frame.image)||info.image||''))throw new Error(info.error||'Servizio foto non pronto.');return info;})
     .catch(e=>{uploadContextPromise=null;throw e;}).finally(()=>clearTimeout(timeout));
   return uploadContextPromise;
 }
 // Warm the single configuration request while the guest chooses or takes a photo.
 getUploadContext().catch(()=>{});
 async function prepareBrandedPhoto(full,result){
+  if(result.frame&&result.frame.image){
+    const [photo,frame]=await Promise.all([loadImage(full),loadImage(result.frame.image)]);
+    const c=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(frame.naturalWidth,frame.naturalHeight));
+    c.width=Math.round(frame.naturalWidth*scale);c.height=Math.round(frame.naturalHeight*scale);
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    const cover=Math.max(c.width/photo.naturalWidth,c.height/photo.naturalHeight);
+    const w=photo.naturalWidth*cover,h=photo.naturalHeight*cover;
+    ctx.drawImage(photo,(c.width-w)/2,(c.height-h)/2,w,h);
+    ctx.drawImage(frame,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.92);
+  }
   const [photo,logo]=await Promise.all([loadImage(full),loadImage(result.image)]);
   if(!photo.naturalWidth||!logo.naturalWidth)throw new Error('Foto o logo non leggibile.');
   const branded=document.createElement('canvas');branded.width=900;branded.height=900;
@@ -198,7 +215,7 @@ async function prepareBrandedPhoto(full,result){
 let pendingSubmission=null;
 async function submitWithRetries(full,thumb,source,info){
   if(!pendingSubmission || pendingSubmission.image!==full || pendingSubmission.thumbnail!==thumb)
-    pendingSubmission={image:full,thumbnail:thumb,source,requestId:crypto.randomUUID()};
+    pendingSubmission={image:full,thumbnail:thumb,source,frameApplied:!!(preparedPhoto&&preparedPhoto.frameApplied),requestId:crypto.randomUUID()};
   pendingSubmission.original=capturedImage;
   const {original,...uploadPayload}=pendingSubmission;
   const body=JSON.stringify(uploadPayload),deadline=Date.now()+600000;
@@ -221,34 +238,49 @@ async function submitWithRetries(full,thumb,source,info){
   }
   throw new Error('Nessuna conferma dopo i tentativi. Premi Invia per ritentare la stessa richiesta senza duplicarla. Dettaglio: '+last);
 }
-async function sendToServer(full,thumb,source){
-  if(sending)return;
-  const sendStarted=Date.now();
-  sending=true;setButtonsDisabled(true);setUploadOverlay(true,'Preparazione della foto con il logo del cliente…');
-  statusBox.textContent='Preparazione foto…';
-  let controller=null,timeout=null;
+let preparedPhoto=null,completedUpload=null;
+async function confirmGuestPhoto(source){
+  if(sending||!capturedImage)return;
+  sending=true;setUploadOverlay(true,'Preparazione anteprima con la cornice…');
   try{
-    const info=await getUploadContext();
-    if(!info.ready||info.uploadVersion!==3)throw new Error('Il servizio foto non è ancora pronto. Riprova tra poco.');
-    const brandedFull=pendingSubmission && pendingSubmission.original===full ? pendingSubmission.image : await prepareBrandedPhoto(full,info);
-    setUploadOverlay(true,'Invio della foto al mosaico…');statusBox.textContent='Invio foto…';
-    const result=await submitWithRetries(brandedFull,thumb,source,info);
-    console.info('HLB_UPLOAD_TIMING',JSON.stringify({requestId:result.requestId,totalMs:Date.now()-sendStarted,serverMs:result.serverMs,registered:result.registered}));
-    lastSentImage=brandedFull;showResult(result);statusBox.textContent=result.moderationStatus==='pending'?'Foto ricevuta! È in attesa di approvazione.':'Foto ricevuta! Inviata al ledwall.';
-    if(mode==='booth'){
-      capturedImage=null;thumbnailImage=null;sendButton.style.display='none';retakeButton.style.display='none';
-      startButton.style.display='inline-block';startButton.textContent='NUOVA FOTO';instruction.textContent='Foto salvata correttamente';
-    }else{
-      stopGuestCamera();guestShootButton.style.display='none';guestRetakeButton.style.display='none';
-      guestSendButton.style.display='none';guestFileSendButton.disabled=true;instruction.textContent='Foto salvata correttamente';
-    }
+    const info=await getUploadContext(),image=await prepareBrandedPhoto(capturedImage,info);
+    preparedPhoto={image,thumb:thumbnailImage,source,frameApplied:!!(info.frame&&info.frame.image)};
+    document.getElementById('framedPreview').src=image;
+    document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='none';
+    document.getElementById('framedReview').style.display='block';statusBox.textContent='Controlla l’anteprima e premi INVIA FOTO.';
+  }catch(e){statusBox.textContent='Anteprima non disponibile: '+e.message;}
+  finally{sending=false;setUploadOverlay(false);}
+}
+async function sendConfirmedPhoto(){if(preparedPhoto&&!completedUpload)await sendToServer(preparedPhoto.image,preparedPhoto.thumb,preparedPhoto.source);}
+async function loadSavedPhoto(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{
+    const response=await fetch(APPS_SCRIPT_URL+'?action=photoData&id='+encodeURIComponent(completedUpload.id),{signal:controller.signal});
+    if(!response.ok)throw new Error('Drive non raggiungibile.');
+    const data=await response.json();if(!data.success||data.id!==completedUpload.id)throw new Error(data.error||'Foto salvata non disponibile.');
+    await loadImage(data.image);lastSentImage=data.image;showResult(completedUpload);
+    document.getElementById('savedRecovery').style.display='none';
+    statusBox.textContent=completedUpload.moderationStatus==='pending'?'Foto ricevuta! È in attesa di approvazione.':'Foto ricevuta! Inviata al ledwall.';
+    instruction.textContent='La tua foto salvata, pronta da scaricare';
+  }finally{clearTimeout(timer);}
+}
+async function retrySavedPhoto(){
+  if(sending||!completedUpload)return;sending=true;setUploadOverlay(true,'Caricamento foto salvata da Drive…');
+  try{await loadSavedPhoto();}catch(e){statusBox.textContent='Foto già inviata. Anteprima non disponibile: '+e.message;}
+  finally{sending=false;setUploadOverlay(false);}
+}
+async function sendToServer(full,thumb,source){
+  if(sending||completedUpload)return;
+  sending=true;setButtonsDisabled(true);setUploadOverlay(true,'Invio della foto al mosaico…');
+  try{
+    completedUpload=await submitWithRetries(full,thumb,source,{});
+    document.getElementById('framedReview').style.display='none';
+    setUploadOverlay(true,'Foto inviata. Caricamento dell’originale salvato da Drive…');
+    await loadSavedPhoto();
   }catch(e){
-    console.error(e);
-    statusBox.textContent=e.name==='AbortError'?'Il server non ha confermato il salvataggio. Verifica il mosaico prima di inviare nuovamente la foto.':'Errore salvataggio: '+e.message;
-  }finally{
-    if(timeout)clearTimeout(timeout);
-    sending=false;setUploadOverlay(false);setButtonsDisabled(false);
-  }
+    if(completedUpload){document.getElementById('savedRecovery').style.display='block';statusBox.textContent='Foto già inviata. Non serve inviarla di nuovo: ricarica l’anteprima.';}
+    else statusBox.textContent='Invio non completato: '+e.message;
+  }finally{sending=false;setUploadOverlay(false);setButtonsDisabled(false);}
 }
 function setButtonsDisabled(v){sendButton.disabled=v;retakeButton.disabled=v;guestSendButton.disabled=v;guestRetakeButton.disabled=v;if(capturedImage)guestFileSendButton.disabled=v}
 function imageDataToBlob(dataUrl){
@@ -284,12 +316,12 @@ function showPhotoQr(url){
   box.innerHTML='';section.hidden=mode==='upload'||!url;
   if(section.hidden)return;
   if(typeof QRCode==='undefined'){
-    document.getElementById('photoQrHelp').textContent='QR non disponibile. Usa il collegamento Apri la foto salvata qui sotto.';return;
+    document.getElementById('photoQrHelp').textContent='QR non disponibile. Usa il pulsante Scarica foto.';return;
   }
   try{
     new QRCode(box,{text:url,width:256,height:256,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
     document.getElementById('photoQrHelp').textContent='Inquadra il QR code con il tuo telefono per aprire e scaricare la foto con il logo.';
-  }catch(e){document.getElementById('photoQrHelp').textContent='QR non disponibile. Usa il collegamento Apri la foto salvata qui sotto.';}
+  }catch(e){document.getElementById('photoQrHelp').textContent='QR non disponibile. Usa il pulsante Scarica foto.';}
 }
 function showResult(result){
   clearPhotoObjectUrl();
@@ -297,9 +329,7 @@ function showResult(result){
   currentPhotoObjectUrl=URL.createObjectURL(currentPhotoBlob);
   currentPhotoFileName=String(result.fileName||('photo_'+result.id+'.jpg')).replace(/[\/\\]/g,'_');
   document.getElementById('resultPhoto').src=lastSentImage;
-  const link=document.getElementById('savedPhotoLink'),url=safeSavedPhotoUrl(result);
-  link.style.display=url?'inline-block':'none';
-  if(url)link.href=url;else link.removeAttribute('href');
+  const url=safeSavedPhotoUrl(result);
   showPhotoQr(url);
   let canShare=false;
   try{canShare=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([currentPhotoBlob],currentPhotoFileName,{type:currentPhotoBlob.type})]}));}catch(e){}
@@ -333,7 +363,7 @@ window.addEventListener('pagehide',clearPhotoObjectUrl);
 window.addEventListener('pageshow',()=>{
   if(lastSentImage&&!currentPhotoObjectUrl){currentPhotoBlob=imageDataToBlob(lastSentImage);currentPhotoObjectUrl=URL.createObjectURL(currentPhotoBlob);}
 });
-function resetGuestMedia(){pendingSubmission=null;capturedImage=null;thumbnailImage=null;lastSentImage=null;clearPhotoObjectUrl();document.getElementById('resultPhoto').removeAttribute('src');document.getElementById('savedPhotoLink').removeAttribute('href');hideResult();guestPreview.src='';guestPreview.style.display='none';guestFilePreview.src='';guestFilePreview.style.display='none';guestFile.value='';guestFileSendButton.disabled=true}
+function resetGuestMedia(){preparedPhoto=null;completedUpload=null;document.getElementById('framedReview').style.display='none';document.getElementById('savedRecovery').style.display='none';document.getElementById('framedPreview').removeAttribute('src');pendingSubmission=null;capturedImage=null;thumbnailImage=null;lastSentImage=null;clearPhotoObjectUrl();document.getElementById('resultPhoto').removeAttribute('src');hideResult();guestPreview.src='';guestPreview.style.display='none';guestFilePreview.src='';guestFilePreview.style.display='none';guestFile.value='';guestFileSendButton.disabled=true}
 function showCameraError(e){console.error(e);statusBox.textContent='Errore fotocamera: '+e.name+' - '+e.message}
 </script>
 </body>
