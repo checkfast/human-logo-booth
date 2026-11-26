@@ -43,9 +43,10 @@
   <div id="uploadMode" class="upload-mode">
     <div id="choiceCard" class="choice-card">
       <h2>PARTECIPA AL MOSAICO</h2>
-      <p>Scatta il tuo selfie e partecipa al mosaico sul ledwall.</p>
+      <p>Scatta un selfie oppure scegli una foto dal tuo cellulare.</p>
       <div class="choice-actions">
         <button class="button" onclick="openGuestSelfie()">SCATTA SELFIE</button>
+        <button class="button secondary" onclick="openGuestUpload()">CARICA DAL TELEFONO</button>
         
       </div>
     </div>
@@ -108,7 +109,7 @@ const canvas=document.getElementById('canvas'),thumbCanvas=document.getElementBy
 let currentStream=null,guestStream=null,capturedImage=null,thumbnailImage=null,lastSentImage=null,sending=false;
 let currentPhotoBlob=null,currentPhotoObjectUrl=null,currentPhotoFileName="foto.jpg";
 
-if(mode==='upload'){document.getElementById('boothMode').style.display='none';document.getElementById('uploadMode').style.display='block';document.getElementById('pageTitle').textContent='PARTECIPA AL MOSAICO';instruction.textContent='Scatta un selfie e invialo al mosaico';}else{document.getElementById('boothMode').style.display='block';}
+if(mode==='upload'){document.getElementById('boothMode').style.display='none';document.getElementById('uploadMode').style.display='block';document.getElementById('pageTitle').textContent='PARTECIPA AL MOSAICO';instruction.textContent='Scatta un selfie oppure carica una foto dal telefono';}else{document.getElementById('boothMode').style.display='block';}
 
 let boothCameraFacing='environment',boothCameraMirror=false,boothCameraStarting=false;
 try{const saved=localStorage.getItem('HLB_BOOTH_CAMERA');if(saved==='user'||saved==='environment')boothCameraFacing=saved;}catch(e){}
@@ -167,21 +168,20 @@ function setUploadOverlay(active,message){
   document.querySelector('.app').inert=active;
   document.querySelector('.app').setAttribute('aria-busy',String(active));
 }
-async function prepareBrandedPhoto(full){
-  // Read the current brand setting for each send, including changes made in admin.
-  const url=new URL(APPS_SCRIPT_URL);url.searchParams.set('action','brandLogo');
-  url.searchParams.set('_',Date.now());
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
-  let result;
-  try{
-    const response=await fetch(url.href,{signal:controller.signal,redirect:'follow'});
-    if(!response.ok)throw new Error('Logo del cliente non disponibile (HTTP '+response.status+').');
-    result=await response.json();
-  }catch(e){
-    throw new Error(e.name==='AbortError'?'Caricamento logo scaduto. Riprova.':'Impossibile caricare il logo del cliente: '+e.message);
-  }finally{clearTimeout(timeout)}
-  if(!result.success||!/^data:image\//.test(result.image||''))
-    throw new Error(result.error||'Logo del cliente non configurato.');
+let uploadContextPromise=null,uploadContextAt=0;
+function getUploadContext(){
+  if(uploadContextPromise && Date.now()-uploadContextAt<60000)return uploadContextPromise;
+  uploadContextAt=Date.now();
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  uploadContextPromise=fetch(APPS_SCRIPT_URL+'?action=uploadContext&_='+Date.now(),{signal:controller.signal})
+    .then(r=>{if(!r.ok)throw new Error('Servizio foto non disponibile.');return r.json();})
+    .then(info=>{if(!info.success||!info.ready||info.uploadVersion!==3||!/^data:image\//.test(info.image||''))throw new Error(info.error||'Servizio foto non pronto.');return info;})
+    .catch(e=>{uploadContextPromise=null;throw e;}).finally(()=>clearTimeout(timeout));
+  return uploadContextPromise;
+}
+// Warm the single configuration request while the guest chooses or takes a photo.
+getUploadContext().catch(()=>{});
+async function prepareBrandedPhoto(full,result){
   const [photo,logo]=await Promise.all([loadImage(full),loadImage(result.image)]);
   if(!photo.naturalWidth||!logo.naturalWidth)throw new Error('Foto o logo non leggibile.');
   const branded=document.createElement('canvas');branded.width=900;branded.height=900;
@@ -206,33 +206,35 @@ async function submitWithRetries(full,thumb,source,info){
   for(let attempt=1;attempt<=20 && Date.now()<deadline;attempt++){
     setUploadOverlay(true,attempt===1?'Invio della foto al mosaico…':'Server occupato: nuovo tentativo '+attempt+'. Non chiudere la pagina.');
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),45000);
-    let wait=0;
+    let wait=0,acquired=false;
     try{
       const response=await fetch(APPS_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:abort.signal,body});
       const text=await response.text();let result;
       try{result=JSON.parse(text)}catch(e){throw new Error('Risposta non valida dal server.');}
       if(result.success){if(result.requestId!==pendingSubmission.requestId)throw new Error('Identificativo risposta non corrispondente.');pendingSubmission=null;return result;}
       if(result.retryable===false){const error=new Error(result.error||'Invio rifiutato.');error.permanent=true;throw error;}
-      wait=Math.min(60,Number(result.retryAfterSeconds)||0);last=result.error||'Server occupato';
+      acquired=result.acquired===true;wait=Math.min(60,Number(result.retryAfterSeconds)||0);last=result.error||'Server occupato';
     }catch(e){if(e.permanent){pendingSubmission=null;throw e;}last=e.message;}
     finally{clearTimeout(timer);}
-    const delay=Math.min(30,Math.pow(2,Math.min(attempt,5)))+Math.random()*5;
+    const delay=acquired?1:Math.min(30,Math.pow(2,Math.min(attempt,5)))+Math.random()*5;
     await new Promise(resolve=>setTimeout(resolve,Math.max(wait,delay)*1000));
   }
   throw new Error('Nessuna conferma dopo i tentativi. Premi Invia per ritentare la stessa richiesta senza duplicarla. Dettaglio: '+last);
 }
 async function sendToServer(full,thumb,source){
   if(sending)return;
+  const sendStarted=Date.now();
   sending=true;setButtonsDisabled(true);setUploadOverlay(true,'Preparazione della foto con il logo del cliente…');
   statusBox.textContent='Preparazione foto…';
   let controller=null,timeout=null;
   try{
-    const info=await (await fetch(APPS_SCRIPT_URL+'?action=appInfo&_='+Date.now())).json();
+    const info=await getUploadContext();
     if(!info.ready||info.uploadVersion!==3)throw new Error('Il servizio foto non è ancora pronto. Riprova tra poco.');
-    const brandedFull=pendingSubmission && pendingSubmission.original===full ? pendingSubmission.image : await prepareBrandedPhoto(full);
+    const brandedFull=pendingSubmission && pendingSubmission.original===full ? pendingSubmission.image : await prepareBrandedPhoto(full,info);
     setUploadOverlay(true,'Invio della foto al mosaico…');statusBox.textContent='Invio foto…';
     const result=await submitWithRetries(brandedFull,thumb,source,info);
-    lastSentImage=brandedFull;showResult(result);statusBox.textContent=result.moderationStatus==='pending'?'Selfie ricevuto! È in attesa di approvazione.':'Selfie ricevuto! Apparirà sul ledwall.';
+    console.info('HLB_UPLOAD_TIMING',JSON.stringify({requestId:result.requestId,totalMs:Date.now()-sendStarted,serverMs:result.serverMs,registered:result.registered}));
+    lastSentImage=brandedFull;showResult(result);statusBox.textContent=result.moderationStatus==='pending'?'Foto ricevuta! È in attesa di approvazione.':'Foto ricevuta! Inviata al ledwall.';
     if(mode==='booth'){
       capturedImage=null;thumbnailImage=null;sendButton.style.display='none';retakeButton.style.display='none';
       startButton.style.display='inline-block';startButton.textContent='NUOVA FOTO';instruction.textContent='Foto salvata correttamente';
