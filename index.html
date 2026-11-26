@@ -9,6 +9,7 @@
   #resultPhoto{display:block;width:min(100%,520px);height:auto;object-fit:contain;border-radius:0;margin:0 auto 18px}.result-panel .buttons{align-items:center}#savePhotoHelp{color:#aeb9c8;line-height:1.5}#sharePhotoButton{display:none}
   #uploadOverlay[hidden]{display:none!important}#uploadOverlay{position:fixed;inset:0;z-index:9999;background:rgba(7,10,15,.78);display:flex;align-items:center;justify-content:center;padding:24px}.upload-progress{background:#111722;border:1px solid #384354;border-radius:24px;padding:32px;text-align:center;max-width:380px;width:100%;box-shadow:0 20px 70px #0008}.upload-spinner{width:54px;height:54px;border:5px solid #ffffff30;border-top-color:#0da8ff;border-radius:50%;margin:0 auto 20px;animation:upload-spin .85s linear infinite}@keyframes upload-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.upload-spinner{animation-duration:2s}}#uploadOverlayText{line-height:1.5;margin:0}
   .camera-choice{text-align:center;margin:0 0 18px}.camera-choice select{padding:12px 16px;margin-left:10px;border-radius:12px;border:1px solid #42516a;background:#111722;color:white;font-size:17px}#photoQrSection[hidden]{display:none!important}#photoQrSection{margin:24px auto 0;padding:22px;background:#fff;color:#111;border-radius:20px;width:min(100%,340px)}#photoQrCode{width:256px;height:256px;margin:16px auto;background:white}#photoQrCode img,#photoQrCode canvas{display:block;max-width:100%}#photoQrSection p{line-height:1.4}
+  .privacy-box{text-align:left;margin-top:24px;padding:18px;border:1px solid #435167;border-radius:14px}.privacy-box a{color:#6ecbff;text-decoration:underline}.privacy-box label{display:flex;align-items:flex-start;gap:12px;margin-top:18px;line-height:1.5}.privacy-box input{width:22px;height:22px;flex-shrink:0;accent-color:#0da8ff}.privacy-box p{font-size:14px;color:#bac4d3}.privacy-box button[hidden]{display:none}
   </style>
 </head>
 <body>
@@ -42,11 +43,12 @@
 
   <div id="uploadMode" class="upload-mode">
     <div id="choiceCard" class="choice-card">
-      <h2>PARTECIPA AL MOSAICO</h2>
-      <p>Scatta un selfie oppure scegli una foto dal tuo cellulare.</p>
+      <h2 id="choiceTitle">PARTECIPA AL MOSAICO</h2>
+      <p id="choiceIntro">Scatta un selfie oppure scegli una foto dal tuo cellulare.</p>
+      <div class="privacy-box"><a id="privacyLink" target="_blank" rel="noopener noreferrer">Informativa sulla privacy</a><label><input id="privacyAccepted" type="checkbox" disabled onchange="updatePrivacyButtons()"><span id="privacyCheckboxLabel">Ho letto l’informativa sulla privacy.</span></label><p id="privacyStatus" role="status">Caricamento informativa…</p><button class="button secondary" id="retryPrivacy" hidden onclick="refreshGuestPrivacy()">RIPROVA</button></div>
       <div class="choice-actions">
-        <button class="button" onclick="openGuestSelfie()">SCATTA SELFIE</button>
-        <button class="button secondary" onclick="openGuestUpload()">CARICA DAL TELEFONO</button>
+        <button id="chooseSelfie" class="button" disabled onclick="openGuestSelfie()">SCATTA SELFIE</button>
+        <button id="chooseUpload" class="button secondary" disabled onclick="openGuestUpload()">CARICA DAL TELEFONO</button>
         
       </div>
     </div>
@@ -150,14 +152,14 @@ function takePhoto(){if(!video.videoWidth||!video.videoHeight){statusBox.textCon
 async function retakePhoto(){capturedImage=null;thumbnailImage=null;previewImage.src='';previewImage.style.display='none';sendButton.style.display='none';retakeButton.style.display='none';await startCamera()}
 async function sendPhoto(){if(!capturedImage||sending)return;await sendToServer(capturedImage,thumbnailImage,'booth')}
 
-async function openGuestSelfie(){resetGuestMedia();document.getElementById('choiceCard').style.display='none';document.getElementById('guestUpload').style.display='none';document.getElementById('guestSelfie').style.display='block';statusBox.textContent='Attivazione fotocamera...';try{guestStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080}},audio:false});guestVideo.srcObject=guestStream;guestVideo.style.display='block';guestPreview.style.display='none';guestFaceGuide.style.display='block';guestShootButton.style.display='inline-block';guestRetakeButton.style.display='none';guestSendButton.style.display='none';statusBox.textContent='';}catch(e){document.getElementById('guestSelfie').style.display='none';document.getElementById('choiceCard').style.display='block';showCameraError(e)}}
+async function openGuestSelfie(){if(!hasGuestConsent())return;resetGuestMedia();document.getElementById('choiceCard').style.display='none';document.getElementById('guestUpload').style.display='none';document.getElementById('guestSelfie').style.display='block';statusBox.textContent='Attivazione fotocamera...';try{guestStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080}},audio:false});guestVideo.srcObject=guestStream;guestVideo.style.display='block';guestPreview.style.display='none';guestFaceGuide.style.display='block';guestShootButton.style.display='inline-block';guestRetakeButton.style.display='none';guestSendButton.style.display='none';statusBox.textContent='';}catch(e){document.getElementById('guestSelfie').style.display='none';document.getElementById('choiceCard').style.display='block';showCameraError(e)}}
 function stopGuestCamera(){if(guestStream){guestStream.getTracks().forEach(t=>t.stop());guestStream=null}guestVideo.srcObject=null}
 function takeGuestSelfie(){getUploadContext().catch(()=>{});if(!guestVideo.videoWidth||!guestVideo.videoHeight){statusBox.textContent='La fotocamera non è ancora pronta.';return}const set=createSquareImagesFromVideo(guestVideo,true);capturedImage=set.full;thumbnailImage=set.thumb;guestPreview.src=capturedImage;stopGuestCamera();guestVideo.style.display='none';guestPreview.style.display='block';guestFaceGuide.style.display='none';guestShootButton.style.display='none';guestRetakeButton.style.display='inline-block';guestSendButton.style.display='inline-block';statusBox.textContent=''}
 async function retakeGuestSelfie(){capturedImage=null;thumbnailImage=null;guestPreview.src='';guestPreview.style.display='none';await openGuestSelfie()}
 async function sendGuestPhoto(){if(!capturedImage||sending)return;await confirmGuestPhoto('guest-selfie')}
 
-function openGuestUpload(){stopGuestCamera();resetGuestMedia();document.getElementById('choiceCard').style.display='none';document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='block';statusBox.textContent=''}
-function backToChoices(){stopGuestCamera();resetGuestMedia();document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='none';document.getElementById('choiceCard').style.display='block';statusBox.textContent=''}
+function openGuestUpload(){if(!hasGuestConsent())return;stopGuestCamera();resetGuestMedia();document.getElementById('choiceCard').style.display='none';document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='block';statusBox.textContent=''}
+function backToChoices(){if(completedUpload){document.getElementById('privacyAccepted').checked=false;updatePrivacyButtons();}stopGuestCamera();resetGuestMedia();document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='none';document.getElementById('choiceCard').style.display='block';statusBox.textContent=''}
 guestFile.addEventListener('change',async function(){getUploadContext().catch(()=>{});const file=this.files[0];if(!file)return;statusBox.textContent='Preparazione foto...';try{const set=await createSquareImagesFromFile(file);capturedImage=set.full;thumbnailImage=set.thumb;guestFilePreview.src=capturedImage;guestFilePreview.style.display='block';guestFileSendButton.disabled=false;statusBox.textContent=''}catch(e){statusBox.textContent='Errore: '+e.message}})
 async function sendGuestFilePhoto(){if(!capturedImage||sending)return;await confirmGuestPhoto('guest-upload')}
 
@@ -174,6 +176,22 @@ function setUploadOverlay(active,message){
   document.querySelector('.app').inert=active;
   document.querySelector('.app').setAttribute('aria-busy',String(active));
 }
+let guestAppConfig=null;
+function applyGuestApp(settings){
+ if(!settings||!settings.revision)throw new Error('Informativa non disponibile. Riprova.');
+ const url=new URL(settings.privacyUrl);if(url.protocol!=='https:')throw new Error('Link informativa non valido.');
+ if(guestAppConfig&&guestAppConfig.revision!==settings.revision)document.getElementById('privacyAccepted').checked=false;
+ guestAppConfig=settings;
+ document.getElementById('pageTitle').textContent=settings.title;document.getElementById('choiceTitle').textContent=settings.title;
+ document.getElementById('choiceIntro').textContent=settings.intro;if(document.getElementById('choiceCard').style.display!=='none')instruction.textContent=settings.intro;
+ document.getElementById('privacyLink').href=url.href;document.getElementById('privacyLink').textContent=settings.privacyLabel;
+ document.getElementById('privacyCheckboxLabel').textContent=settings.checkboxText;document.getElementById('privacyAccepted').disabled=false;document.getElementById('retryPrivacy').hidden=true;updatePrivacyButtons();
+}
+function hasGuestConsent(){return !!guestAppConfig&&document.getElementById('privacyAccepted').checked;}
+function updatePrivacyButtons(){const allowed=hasGuestConsent();document.getElementById('chooseSelfie').disabled=!allowed;document.getElementById('chooseUpload').disabled=!allowed;document.getElementById('privacyStatus').textContent=allowed?'Puoi scattare o caricare la tua foto.':'Leggi l’informativa e seleziona la casella per continuare.';}
+async function refreshGuestPrivacy(){
+ try{await getUploadContext();}catch(e){guestAppConfig=null;document.getElementById('privacyAccepted').disabled=true;updatePrivacyButtons();document.getElementById('privacyStatus').textContent='Informativa non disponibile. Riprova il caricamento.';document.getElementById('retryPrivacy').hidden=false;}
+}
 let uploadContextPromise=null,uploadContextAt=0;
 function getUploadContext(){
   if(uploadContextPromise && Date.now()-uploadContextAt<60000)return uploadContextPromise;
@@ -181,12 +199,12 @@ function getUploadContext(){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   uploadContextPromise=fetch(APPS_SCRIPT_URL+'?action=uploadContext&_='+Date.now(),{signal:controller.signal})
     .then(r=>{if(!r.ok)throw new Error('Servizio foto non disponibile.');return r.json();})
-    .then(info=>{if(!info.success||!info.ready||info.uploadVersion!==3||!/^data:image\//.test((info.frame&&info.frame.image)||info.image||''))throw new Error(info.error||'Servizio foto non pronto.');return info;})
+    .then(info=>{if(!info.success||!info.ready||info.uploadVersion!==3||!/^data:image\//.test((info.frame&&info.frame.image)||info.image||''))throw new Error(info.error||'Servizio foto non pronto.');applyGuestApp(info.guestApp);return info;})
     .catch(e=>{uploadContextPromise=null;throw e;}).finally(()=>clearTimeout(timeout));
   return uploadContextPromise;
 }
 // Warm the single configuration request while the guest chooses or takes a photo.
-getUploadContext().catch(()=>{});
+refreshGuestPrivacy();
 async function prepareBrandedPhoto(full,result){
   if(result.frame&&result.frame.image){
     const [photo,frame]=await Promise.all([loadImage(full),loadImage(result.frame.image)]);
@@ -215,7 +233,7 @@ async function prepareBrandedPhoto(full,result){
 let pendingSubmission=null;
 async function submitWithRetries(full,thumb,source,info){
   if(!pendingSubmission || pendingSubmission.image!==full || pendingSubmission.thumbnail!==thumb)
-    pendingSubmission={image:full,thumbnail:thumb,source,frameApplied:!!(preparedPhoto&&preparedPhoto.frameApplied),requestId:crypto.randomUUID()};
+    pendingSubmission={image:full,thumbnail:thumb,source,privacy:preparedPhoto&&preparedPhoto.privacy,frameApplied:!!(preparedPhoto&&preparedPhoto.frameApplied),requestId:crypto.randomUUID()};
   pendingSubmission.original=capturedImage;
   const {original,...uploadPayload}=pendingSubmission;
   const body=JSON.stringify(uploadPayload),deadline=Date.now()+600000;
@@ -243,8 +261,8 @@ async function confirmGuestPhoto(source){
   if(sending||!capturedImage)return;
   sending=true;setUploadOverlay(true,'Preparazione anteprima con la cornice…');
   try{
-    const info=await getUploadContext(),image=await prepareBrandedPhoto(capturedImage,info);
-    preparedPhoto={image,thumb:thumbnailImage,source,frameApplied:!!(info.frame&&info.frame.image)};
+    const info=await getUploadContext();if(!hasGuestConsent())throw new Error('Conferma l’informativa aggiornata prima di continuare.');const image=await prepareBrandedPhoto(capturedImage,info);
+    preparedPhoto={image,thumb:thumbnailImage,source,privacy:{accepted:true,revision:guestAppConfig.revision},frameApplied:!!(info.frame&&info.frame.image)};
     document.getElementById('framedPreview').src=image;
     document.getElementById('guestSelfie').style.display='none';document.getElementById('guestUpload').style.display='none';
     document.getElementById('framedReview').style.display='block';statusBox.textContent='Controlla l’anteprima e premi INVIA FOTO.';
@@ -279,7 +297,7 @@ async function sendToServer(full,thumb,source){
     await loadSavedPhoto();
   }catch(e){
     if(completedUpload){document.getElementById('savedRecovery').style.display='block';statusBox.textContent='Foto già inviata. Non serve inviarla di nuovo: ricarica l’anteprima.';}
-    else statusBox.textContent='Invio non completato: '+e.message;
+    else {statusBox.textContent='Invio non completato: '+e.message;if(/informativa/.test(e.message)){backToChoices();uploadContextPromise=null;document.getElementById('privacyAccepted').checked=false;refreshGuestPrivacy();}}
   }finally{sending=false;setUploadOverlay(false);setButtonsDisabled(false);}
 }
 function setButtonsDisabled(v){sendButton.disabled=v;retakeButton.disabled=v;guestSendButton.disabled=v;guestRetakeButton.disabled=v;if(capturedImage)guestFileSendButton.disabled=v}
