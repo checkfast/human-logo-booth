@@ -43,8 +43,6 @@
 
   <div id="uploadMode" class="upload-mode">
     <div id="choiceCard" class="choice-card">
-      <h2 id="choiceTitle">PARTECIPA AL MOSAICO</h2>
-      <p id="choiceIntro">Scatta un selfie oppure scegli una foto dal tuo cellulare.</p>
       <div class="privacy-box"><a id="privacyLink" target="_blank" rel="noopener noreferrer">Informativa sulla privacy</a><label><input id="privacyAccepted" type="checkbox" disabled onchange="updatePrivacyButtons()"><span id="privacyCheckboxLabel">Ho letto l’informativa sulla privacy.</span></label><p id="privacyStatus" role="status">Caricamento informativa…</p><button class="button secondary" id="retryPrivacy" hidden onclick="refreshGuestPrivacy()">RIPROVA</button></div>
       <div class="choice-actions">
         <button id="chooseSelfie" class="button" disabled onclick="openGuestSelfie()">SCATTA SELFIE</button>
@@ -182,8 +180,8 @@ function applyGuestApp(settings){
  const url=new URL(settings.privacyUrl);if(url.protocol!=='https:')throw new Error('Link informativa non valido.');
  if(guestAppConfig&&guestAppConfig.revision!==settings.revision)document.getElementById('privacyAccepted').checked=false;
  guestAppConfig=settings;
- document.getElementById('pageTitle').textContent=settings.title;document.getElementById('choiceTitle').textContent=settings.title;
- document.getElementById('choiceIntro').textContent=settings.intro;if(document.getElementById('choiceCard').style.display!=='none')instruction.textContent=settings.intro;
+ document.getElementById('pageTitle').textContent=settings.title;
+ if(document.getElementById('choiceCard').style.display!=='none')instruction.textContent=settings.intro;
  document.getElementById('privacyLink').href=url.href;document.getElementById('privacyLink').textContent=settings.privacyLabel;
  document.getElementById('privacyCheckboxLabel').textContent=settings.checkboxText;document.getElementById('privacyAccepted').disabled=false;document.getElementById('retryPrivacy').hidden=true;updatePrivacyButtons();
 }
