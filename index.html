@@ -11,14 +11,16 @@
   .camera-choice{text-align:center;margin:0 0 18px}.camera-choice select{padding:12px 16px;margin-left:10px;border-radius:12px;border:1px solid #42516a;background:#111722;color:white;font-size:17px}#photoQrSection[hidden]{display:none!important}#photoQrSection{margin:24px auto 0;padding:22px;background:#fff;color:#111;border-radius:20px;width:min(100%,340px)}#photoQrCode{width:256px;height:256px;margin:16px auto;background:white}#photoQrCode img,#photoQrCode canvas{display:block;max-width:100%}#photoQrSection p{line-height:1.4}
   .privacy-box{text-align:left;margin-top:24px;padding:18px;border:1px solid #435167;border-radius:14px}.privacy-box a{color:#6ecbff;text-decoration:underline}.privacy-box label{display:flex;align-items:flex-start;gap:12px;margin-top:18px;line-height:1.5}.privacy-box input{width:22px;height:22px;flex-shrink:0;accent-color:#0da8ff}.privacy-box p{font-size:14px;color:#bac4d3}.privacy-box button[hidden]{display:none}
   </style>
+  <link rel="stylesheet" href="edge-theme.css?v=20261209">
 </head>
 <body>
 <div id="uploadOverlay" hidden role="status" aria-live="polite" aria-atomic="true">
   <div class="upload-progress"><div class="upload-spinner" aria-hidden="true"></div><p id="uploadOverlayText">Invio della foto al mosaico…</p></div>
 </div>
 <div class="app">
+  <div class="event-brand"><img class="ice-brand" src="assets/ice-to-meet-you.png" alt="ICE TO MEET YOU"><img class="edge-brand" src="assets/edge-logo.png" alt="EDGE Group"></div>
   <div class="header">
-    <h1 id="pageTitle">HUMAN LOGO BOOTH</h1>
+    <h1 id="pageTitle">PARTECIPA AL FOTO MOSAICO</h1>
     <p id="instruction">Posiziona il volto all'interno della guida</p>
   </div>
 
@@ -49,6 +51,7 @@
         <button id="chooseUpload" class="button secondary" disabled onclick="openGuestUpload()">CARICA DAL TELEFONO</button>
         
       </div>
+      <p class="guest-intro" id="guestIntro">Scatta un selfie oppure scegli una foto dal tuo cellulare.</p>
     </div>
 
     <div id="guestSelfie" class="guest-selfie">
@@ -115,7 +118,7 @@ const canvas=document.getElementById('canvas'),thumbCanvas=document.getElementBy
 let currentStream=null,guestStream=null,capturedImage=null,thumbnailImage=null,lastSentImage=null,sending=false;
 let currentPhotoBlob=null,currentPhotoObjectUrl=null,currentPhotoFileName="foto.jpg";
 
-if(mode==='upload'){document.getElementById('boothMode').style.display='none';document.getElementById('uploadMode').style.display='block';document.getElementById('pageTitle').textContent='PARTECIPA AL MOSAICO';instruction.textContent='Scatta un selfie oppure carica una foto dal telefono';}else{document.getElementById('boothMode').style.display='block';}
+if(mode==='upload'){document.getElementById('boothMode').style.display='none';document.getElementById('uploadMode').style.display='block';document.getElementById('pageTitle').textContent='PARTECIPA AL FOTO MOSAICO';instruction.textContent='Scatta un selfie oppure carica una foto dal telefono';}else{document.getElementById('boothMode').style.display='block';}
 
 let boothCameraFacing='environment',boothCameraMirror=false,boothCameraStarting=false;
 try{const saved=localStorage.getItem('HLB_BOOTH_CAMERA');if(saved==='user'||saved==='environment')boothCameraFacing=saved;}catch(e){}
@@ -180,7 +183,7 @@ function applyGuestApp(settings){
  const url=new URL(settings.privacyUrl);if(url.protocol!=='https:')throw new Error('Link informativa non valido.');
  if(guestAppConfig&&guestAppConfig.revision!==settings.revision)document.getElementById('privacyAccepted').checked=false;
  guestAppConfig=settings;
- document.getElementById('pageTitle').textContent=settings.title;
+ document.getElementById('pageTitle').textContent=settings.title;document.getElementById('guestIntro').textContent=settings.intro;
  if(document.getElementById('choiceCard').style.display!=='none')instruction.textContent=settings.intro;
  document.getElementById('privacyLink').href=url.href;document.getElementById('privacyLink').textContent=settings.privacyLabel;
  document.getElementById('privacyCheckboxLabel').textContent=settings.checkboxText;document.getElementById('privacyAccepted').disabled=false;document.getElementById('retryPrivacy').hidden=true;updatePrivacyButtons();
