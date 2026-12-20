@@ -19,7 +19,11 @@
  text-shadow:-1px -1px 0 #fff,0 -1px 0 #fff,1px -1px 0 #fff,-1px 0 0 #fff,1px 0 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,1px 1px 0 #fff;
 }
 </style>
-</head>
+<style>
+#eventClosed{padding:30px 20px;background:#131f30;color:#fff;border-radius:20px;text-align:center;font-size:clamp(22px,5vw,32px);line-height:1.5;margin:24px auto;text-shadow:none}
+#eventClosed[hidden]{display:none}
+.event-closed #choiceCard,.event-closed #guestSelfie,.event-closed #guestUpload,.event-closed #framedReview,.event-closed #newGuestPhotoButton{display:none!important}
+</style></head>
 <body>
 <div id="uploadOverlay" hidden role="status" aria-live="polite" aria-atomic="true">
   <div class="upload-progress"><div class="upload-spinner" aria-hidden="true"></div><p id="uploadOverlayText">Invio della foto al mosaico…</p></div>
@@ -51,7 +55,7 @@
   </div>
 
   <div id="uploadMode" class="upload-mode">
-    <div id="choiceCard" class="choice-card">
+    <div id="eventClosed" role="status" hidden></div><div id="choiceCard" class="choice-card">
       <div class="privacy-box"><a id="privacyLink" target="_blank" rel="noopener noreferrer">Informativa sulla privacy</a><label><input id="privacyAccepted" type="checkbox" disabled onchange="updatePrivacyButtons()"><span id="privacyCheckboxLabel">Ho letto l’informativa sulla privacy.</span></label><p id="privacyStatus" role="status">Caricamento informativa…</p><button class="button secondary" id="retryPrivacy" hidden onclick="refreshGuestPrivacy()">RIPROVA</button></div>
       <div class="choice-actions">
         <button id="chooseSelfie" class="button" disabled onclick="openGuestSelfie()">SCATTA SELFIE</button>
@@ -187,13 +191,13 @@ function applyGuestApp(settings){
  if(!settings||!settings.revision)throw new Error('Informativa non disponibile. Riprova.');
  const url=new URL(settings.privacyUrl);if(url.protocol!=='https:')throw new Error('Link informativa non valido.');
  if(guestAppConfig&&guestAppConfig.revision!==settings.revision)document.getElementById('privacyAccepted').checked=false;
- guestAppConfig=settings;
+ guestAppConfig=settings;applyUploadAccess(settings);
  document.getElementById('pageTitle').textContent=settings.title;document.getElementById('guestIntro').textContent=settings.intro;
  if(document.getElementById('choiceCard').style.display!=='none')instruction.textContent=settings.intro;
  document.getElementById('privacyLink').href=url.href;document.getElementById('privacyLink').textContent=settings.privacyLabel;
  document.getElementById('privacyCheckboxLabel').textContent=settings.checkboxText;document.getElementById('privacyAccepted').disabled=false;document.getElementById('retryPrivacy').hidden=true;updatePrivacyButtons();
 }
-function hasGuestConsent(){return !!guestAppConfig&&document.getElementById('privacyAccepted').checked;}
+function hasGuestConsent(){return !!guestAppConfig&&guestAppConfig.acceptUploads===true&&document.getElementById('privacyAccepted').checked;}
 function updatePrivacyButtons(){const allowed=hasGuestConsent();document.getElementById('chooseSelfie').disabled=!allowed;document.getElementById('chooseUpload').disabled=!allowed;document.getElementById('privacyStatus').textContent=allowed?'Puoi scattare o caricare la tua foto.':'Leggi l’informativa e seleziona la casella per continuare.';}
 async function refreshGuestPrivacy(){
  try{await getUploadContext();}catch(e){guestAppConfig=null;document.getElementById('privacyAccepted').disabled=true;updatePrivacyButtons();document.getElementById('privacyStatus').textContent='Informativa non disponibile. Riprova il caricamento.';document.getElementById('retryPrivacy').hidden=false;}
@@ -209,6 +213,14 @@ function getUploadContext(){
     .catch(e=>{uploadContextPromise=null;throw e;}).finally(()=>clearTimeout(timeout));
   return uploadContextPromise;
 }
+function applyUploadAccess(s){
+ const closed=s.acceptUploads!==true;
+ document.body.classList.toggle('event-closed',closed);
+ const panel=document.getElementById('eventClosed');panel.hidden=!closed;panel.textContent=s.closedMessage||'Evento concluso. Grazie per aver partecipato!';
+ if(closed){stopGuestCamera();stopCamera();instruction.textContent='';}
+}
+setInterval(()=>{if(!document.hidden&&!sending){uploadContextPromise=null;refreshGuestPrivacy();}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sending){uploadContextPromise=null;refreshGuestPrivacy();}});
 // Warm the single configuration request while the guest chooses or takes a photo.
 refreshGuestPrivacy();
 async function prepareBrandedPhoto(full,result){
@@ -253,6 +265,7 @@ async function submitWithRetries(full,thumb,source,info){
       const text=await response.text();let result;
       try{result=JSON.parse(text)}catch(e){throw new Error('Risposta non valida dal server.');}
       if(result.success){if(result.requestId!==pendingSubmission.requestId)throw new Error('Identificativo risposta non corrispondente.');pendingSubmission=null;return result;}
+      if(result.code==='EVENT_CLOSED')applyUploadAccess({acceptUploads:false,closedMessage:result.error});
       if(result.retryable===false){const error=new Error(result.error||'Invio rifiutato.');error.permanent=true;throw error;}
       acquired=result.acquired===true;wait=Math.min(60,Number(result.retryAfterSeconds)||0);last=result.error||'Server occupato';
     }catch(e){if(e.permanent){pendingSubmission=null;throw e;}last=e.message;}
